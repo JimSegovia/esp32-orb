@@ -495,6 +495,15 @@ void ejecutar(const char *s) {
   }
 }
 
+// Con datos llegando sin parar, la tarea del USB nunca soltaria el nucleo 0 y el
+// vigilante reiniciaria la placa a los 5 s. El buffer cubre de sobra la pausa.
+void descansar() {
+  static uint32_t ultimo = 0;
+  if (millis() - ultimo < 50) return;
+  vTaskDelay(1);
+  ultimo = millis();
+}
+
 // Lee exactamente n bytes; false si la PC deja de enviar a medio cuadro.
 bool leerExacto(uint8_t *d, size_t n) {
   uint32_t ultimo = millis();
@@ -509,6 +518,7 @@ bool leerExacto(uint8_t *d, size_t n) {
     d += k;
     n -= k;
     ultimo = millis();
+    descansar();
   }
   return true;
 }
@@ -530,6 +540,7 @@ void tareaUsb(void *) {
       vTaskDelay(1);
       continue;
     }
+    descansar();
     if (c == 0xA5) {
       uint8_t cab[9];
       uint32_t numero = 0, tam = 0;

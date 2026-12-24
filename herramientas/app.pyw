@@ -1305,6 +1305,8 @@ class Aplicacion(QObject):
         self.pos = None
         if si:  # la placa no los guarda
             self._mandar_ajustes()
+            if self.en_hora:  # si se reinicio, volver a lo que se veia
+                self.motor.mostrar_hora(True)
         self.bandeja.setIcon(self.icono_si if si else self.icono_no)
         self._refrescar()
 
@@ -1328,7 +1330,8 @@ class Aplicacion(QObject):
         # modo fijo: deshace un toque y lo recupera al reconectar la placa
         if self.bib.modo != "toque" and self.en_hora != (self.bib.modo == "hora"):
             self.motor.mostrar_hora(self.bib.modo == "hora")
-        self.fps = d.get("fps") if d.get("origen") == "usb" else None
+        self.fps = (d.get("fps") if d.get("origen") == "usb" and not self.motor.quieta
+                    else None)
         self._refrescar()
 
     def _error(self, texto):

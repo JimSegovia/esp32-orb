@@ -202,6 +202,7 @@ class Enlace:
         self.escritura = threading.Lock()
         # numeracion distinta en cada conexion, para ignorar confirmaciones viejas
         self.enviado = self.confirmado = int(time.time() * 100) & 0x3FFFFFFF
+        self.ultima_k = time.monotonic()
         self.viva = True
         self.proxima_hora = self.proximo_estado = 0
         threading.Thread(target=self._leer, daemon=True).start()
@@ -222,6 +223,7 @@ class Enlace:
         if linea.startswith(b"K ") and linea[2:].isdigit():
             n = int(linea[2:])
             with self.aviso:
+                self.ultima_k = time.monotonic()
                 if self.confirmado < n <= self.enviado:
                     self.confirmado = n
                     self.aviso.notify()
@@ -247,9 +249,15 @@ class Enlace:
 
     def cuadro(self, jpg):
         with self.aviso:
-            if not self.aviso.wait_for(
-                    lambda: self.enviado - self.confirmado < SIN_CONFIRMAR, 2):
-                raise serial.SerialException("la placa dejo de confirmar cuadros")
+            while not self.aviso.wait_for(
+                    lambda: self.enviado - self.confirmado < SIN_CONFIRMAR, 0.5):
+                # La placa repite su ultima confirmacion: si se la oye, los cuadros
+                # se perdieron por el camino y basta con seguir.
+                callada = time.monotonic() - self.ultima_k
+                if callada < 0.3:
+                    self.confirmado = self.enviado
+                elif callada > 2:
+                    raise serial.SerialException("la placa dejo de confirmar cuadros")
             self.enviado += 1
         with self.escritura:
             self.s.write(b"\xa5\x5a" + struct.pack("<II", self.enviado, len(jpg)) + jpg)

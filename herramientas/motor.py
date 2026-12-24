@@ -1,12 +1,18 @@
 """Hilo que mantiene la conexion con la placa y transmite el clip elegido."""
 import sys
 import threading
+import time
 from contextlib import closing
 from dataclasses import dataclass
 
 import serial
 
 import placa
+
+
+# Una imagen quieta se repite solo para que la placa no crea que se corto la senal
+# (espera 1,5 s) y para tapar un cuadro que llegara danado.
+REPETIR = 0.3
 
 
 @dataclass(frozen=True)
@@ -40,6 +46,7 @@ class Motor(threading.Thread):
         self._reloj = None
         self._cambio = threading.Event()
         self._enlace = None
+        self.quieta = False  # se esta mostrando una imagen que no cambia
 
     # --- ordenes desde la interfaz ---
     def poner(self, clip):
@@ -113,7 +120,7 @@ class Motor(threading.Thread):
             self._cambio.wait(0.2)
 
     def _reproducir(self, fuente):
-        ritmo = placa.Ritmo()
+        ritmo, anterior, cuando = placa.Ritmo(), None, 0
         with closing(fuente.cuadros()) as cuadros:
             for jpg in cuadros:
                 if self._cambio.is_set():
@@ -121,5 +128,10 @@ class Motor(threading.Thread):
                 if not ritmo.toca() or len(jpg) > placa.MAX_CUADRO:
                     continue
                 self._enlace.mantener()
+                ahora = time.monotonic()
+                self.quieta = jpg == anterior
+                if self.quieta and ahora - cuando < REPETIR:
+                    continue
+                anterior, cuando = jpg, ahora
                 self._enlace.cuadro(jpg)
                 self.al_cuadro(jpg)
