@@ -1,0 +1,10 @@
+# Personal library, thumbnails and logs
+datos/
+# Dump of the board's original firmware: may contain WiFi credentials
+respaldo-*/
+*.bin
+
+.venv/
+__pycache__/
+.pio/
+.vscode/
