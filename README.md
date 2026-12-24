@@ -130,3 +130,7 @@ and the command-line tool are in Spanish.
 ```
 
 The microSD slot is supported as an alternative source for that loop, but it is untested.
+
+## License
+
+[MIT](LICENSE) © 2026 Jim Segovia

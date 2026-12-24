@@ -104,3 +104,7 @@ contener la clave de tu WiFi.
 - Medido por USB: 25 fps con video sencillo; 20-23 fps con uno muy cargado de ruido.
 - No usar el controlador `usb_serial_jtag` de IDF 4.4: aquí dejaba de enviar tras el
   arranque. Se usa `HWCDC`.
+
+## Licencia
+
+[MIT](LICENSE) © 2026 Jim Segovia
